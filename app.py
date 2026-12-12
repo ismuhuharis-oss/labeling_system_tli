@@ -459,6 +459,17 @@ def import_excel():
 
 
 # --- CETAK LABEL PDF ---
+def get_paper_pagesize(paper_key):
+    key = str(paper_key or 'A4_LANDSCAPE').strip().upper()
+    if key == 'A4_PORTRAIT':
+        return A4
+    if key == 'F4_LANDSCAPE':
+        return (33.0 * cm, 21.5 * cm)
+    if key == 'LETTER_LANDSCAPE':
+        return landscape((8.5 * 72, 11.0 * 72))
+    return landscape(A4)
+
+
 @app.route('/print', methods=['POST'])
 def print_label():
     try:
@@ -474,11 +485,14 @@ def print_label():
         conn.commit()
         conn.close()
 
+        paper_size_key = request.form.get('paper_size') or 'A4_LANDSCAPE'
+        chosen_pagesize = get_paper_pagesize(paper_size_key)
+
         pdf_path = os.path.join(BASE_DIR, "Cetak_Label.pdf")
-        c = canvas.Canvas(pdf_path, pagesize=landscape(A4))
+        c = canvas.Canvas(pdf_path, pagesize=chosen_pagesize)
         c.setTitle("Labeling System Digital | Haris Project")
 
-        w_page, h_page = landscape(A4)
+        w_page, h_page = chosen_pagesize
         label_w, label_h = w_page / 2, h_page / 3
         logo_path = os.path.join(BASE_DIR, 'static', 'tlc_logo.png')
 
@@ -494,7 +508,6 @@ def print_label():
             box_w = label_w - 1.2 * cm
             box_h = label_h - 0.7 * cm
 
-            # Header box menyatu (tanpa garis pemisah vertikal antara logo dan judul)
             header_h = 1.05 * cm
             header_y = y_pos + box_h - header_h
             left_header_w = 3.6 * cm
@@ -502,7 +515,6 @@ def print_label():
 
             c.setStrokeColor(colors.black)
             c.setLineWidth(0.8)
-            # Gambar satu kotak penuh mengelilingi logo + teks header
             c.rect(x_pos, header_y, box_w, header_h)
 
             if os.path.exists(logo_path):
